@@ -20,7 +20,7 @@ jobs:
       - name: Verify package contents
         shell: pwsh
         run: |
-          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path '.\packages\ThriftyThreadsExpanded.zip'))
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path '.\packages\ThriftyThreadsExpanded-Il2cpp.zip'))
           try {
               $entries = @($archive.Entries | Where-Object { -not $_.FullName.EndsWith('/') })
               if ($entries.Count -ne 1 -or $entries[0].FullName -ne 'mods/ThriftyThreadsExpanded_Il2cpp.dll') {

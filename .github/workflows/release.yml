@@ -25,4 +25,4 @@ jobs:
       - name: Upload release package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" .\packages\ThriftyThreadsExpanded.zip --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" .\packages\ThriftyThreadsExpanded-Il2cpp.zip --clobber

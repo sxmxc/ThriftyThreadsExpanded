@@ -14,7 +14,9 @@ using ScheduleOne.UI.Shop;
 
 namespace ThriftyThreadsExpanded;
 
-[HarmonyPatch(typeof(Registry), nameof(Registry.Awake))]
+// Awake is protected in the 0.4.7 Mono assembly but public in the IL2CPP
+// wrapper. Resolve it by name so the same postfix supports both runtimes.
+[HarmonyPatch(typeof(Registry), "Awake")]
 internal static class RegistryAwakePatch
 {
     [HarmonyPostfix]
@@ -65,13 +67,12 @@ internal static class ClothingShopStartPatch
             {
                 Item = variant.Definition,
                 name = variant.Name,
-                OverridePrice = true,
-                OverriddenPrice = variant.Price,
                 Color = variant.DefaultColor
             };
+            SetListingPrice(listing, variant.Price);
             __instance.Listings.Add(listing);
             listing.Initialize(__instance);
-            __instance.CreateListingUI(listing);
+            CreateListingUi(__instance, listing);
             added++;
         }
 
@@ -89,6 +90,24 @@ internal static class ClothingShopStartPatch
         }
 
         return false;
+    }
+
+    private static void SetListingPrice(ShopListing listing, float price)
+    {
+        AccessTools.Field(typeof(ShopListing), "OverridePrice")?.SetValue(listing, true);
+        AccessTools.Field(typeof(ShopListing), "OverriddenPrice")?.SetValue(listing, price);
+    }
+
+    private static void CreateListingUi(ClothingShopInterface shop, ClothingShopListing listing)
+    {
+        var createListingUi = AccessTools.Method(typeof(ShopInterface), "CreateListingUI");
+        if (createListingUi is null)
+        {
+            Log.Warning($"Added '{listing.Item.ID}' without shop UI: the game's CreateListingUI method was unavailable.");
+            return;
+        }
+
+        createListingUi.Invoke(shop, new object[] { listing });
     }
 }
 

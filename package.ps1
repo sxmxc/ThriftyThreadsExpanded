@@ -13,7 +13,7 @@ $projectFile = Join-Path $projectRoot 'ThriftyThreadsExpanded.csproj'
 $outputDirectory = Join-Path $projectRoot "bin\$Configuration"
 $dllName = "ThriftyThreadsExpanded_$Configuration.dll"
 $packagesDirectory = Join-Path $projectRoot 'packages'
-$archivePath = Join-Path $packagesDirectory 'ThriftyThreadsExpanded.zip'
+$archivePath = Join-Path $packagesDirectory "ThriftyThreadsExpanded-$Configuration.zip"
 $temporaryBuildDirectory = $null
 
 if ($Build) {
