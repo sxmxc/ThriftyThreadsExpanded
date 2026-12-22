@@ -20,7 +20,11 @@ jobs:
 
       - name: Create release package
         shell: pwsh
-        run: .\package.ps1 -DllPath .\packages\mods\ThriftyThreadsExpanded_Il2cpp.dll
+        run: .\scripts\package.ps1 -DllPath .\packages\mods\ThriftyThreadsExpanded_Il2cpp.dll
+
+      - name: Verify DLL version and package contents
+        shell: pwsh
+        run: .\scripts\verify.ps1
 
       - name: Upload release package
         env:

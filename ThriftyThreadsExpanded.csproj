@@ -4,6 +4,7 @@
   <PropertyGroup>
     <TargetFramework Condition="'$(Configuration)' != 'Il2cpp'">netstandard2.1</TargetFramework>
     <TargetFramework Condition="'$(Configuration)' == 'Il2cpp'">net6.0</TargetFramework>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/Utils/Constants.cs')), '(?&lt;=ModVersion = ")[0-9.]+').Value)</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ThriftyThreadsExpanded</RootNamespace>
@@ -224,13 +225,13 @@
   </Target>
 
   <Target Name="ValidateMonoPaths" BeforeTargets="ResolveReferences" Condition="'$(Configuration)' == 'Mono'">
-    <Error Condition="'$(MonoAssembliesPath)' == ''" Text="Set LocalMonoDeploymentPath in local.build.props, or run .\setup.ps1, before building Mono." />
+    <Error Condition="'$(MonoAssembliesPath)' == ''" Text="Set LocalMonoDeploymentPath in local.build.props, or run just setup, before building Mono." />
     <Error Condition="'$(MonoAssembliesPath)' != '' and !Exists('$(MonoAssembliesPath)\Assembly-CSharp.dll')" Text="Mono Assembly-CSharp.dll was not found at '$(MonoAssembliesPath)'. Point LocalMonoDeploymentPath at an alternate/alternate-beta (Mono) Schedule I installation." />
     <Error Condition="'$(MonoAssembliesPath)' != '' and Exists('$(MonoAssembliesPath)\Assembly-CSharp.dll') and !Exists('$(MonoAssembliesPath)\ScheduleOne.Core.dll')" Text="Mono ScheduleOne.Core.dll was not found at '$(MonoAssembliesPath)'. Update the alternate/alternate-beta Schedule I installation before building." />
   </Target>
 
   <Target Name="ValidateIl2CppPaths" BeforeTargets="ResolveReferences" Condition="'$(Configuration)' == 'Il2cpp' and ('$(Il2CppAssembliesPath)' == '' or '$(MelonLoaderAssembliesPath)' == '')">
-    <Error Text="Set LocalIl2CppDeploymentPath in local.build.props, or run .\setup.ps1, before building Il2cpp." />
+    <Error Text="Set LocalIl2CppDeploymentPath in local.build.props, or run just setup, before building Il2cpp." />
   </Target>
 
   <Target Name="DeployMono" AfterTargets="Build" Condition="'$(AutomateLocalDeployment)' == 'true' and '$(Configuration)' == 'Mono' and '$(LocalMonoDeploymentPath)' != ''">
