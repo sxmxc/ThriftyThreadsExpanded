@@ -68,7 +68,7 @@ function Convert-ToXmlText {
     return [System.Security.SecurityElement]::Escape($Value)
 }
 
-$propsPath = Join-Path $PSScriptRoot "local.build.props"
+$propsPath = Join-Path (Split-Path $PSScriptRoot) "local.build.props"
 if ((Test-Path -LiteralPath $propsPath) -and -not $Force) {
     Write-Host "local.build.props already exists. Re-run with -Force to overwrite it."
     exit 0

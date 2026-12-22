@@ -2,18 +2,20 @@
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes;
 using Il2CppScheduleOne;
+using Il2CppScheduleOne.Core.Avatar;
 using Il2CppScheduleOne.Clothing;
 using Il2CppScheduleOne.DevUtilities;
 using Il2CppScheduleOne.ItemFramework;
 #else
 using ScheduleOne;
+using ScheduleOne.Core.Avatar;
 using ScheduleOne.Clothing;
 using ScheduleOne.DevUtilities;
 using ScheduleOne.ItemFramework;
 #endif
+using HarmonyLib;
 using ThriftyThreadsExpanded.Utils;
 using S1API.Items;
-using ApiClothingApplicationType = S1API.Items.Clothing.ClothingApplicationType;
 using ApiClothingColor = S1API.Items.Clothing.ClothingColor;
 using ApiClothingItemCreator = S1API.Items.Clothing.ClothingItemCreator;
 using ApiClothingSlot = S1API.Items.Clothing.ClothingSlot;
@@ -27,6 +29,7 @@ internal static class ClothingInjector
     private static bool _registered;
     private static bool _registrationInProgress;
     private static bool _warnedAboutBaseDefinition;
+    private static readonly HashSet<string> WarnedUnavailableAvatarObjects = new(StringComparer.OrdinalIgnoreCase);
 
     public static void RegisterAll()
     {
@@ -56,7 +59,7 @@ internal static class ClothingInjector
     private static void RegisterAllCore()
     {
         var registry = Singleton<Registry>.Instance;
-        if (registry?.ItemRegistry is null)
+        if (registry is null)
         {
             Log.Warning("Registry is not ready; clothing registration will be retried.");
             return;
@@ -90,7 +93,7 @@ internal static class ClothingInjector
             var definition = BuildDefinition(variant, baseDefinition, registry);
             if (!definition)
             {
-                Log.Error($"Failed to create ClothingDefinition for '{variant.Id}'.");
+                Log.Warning($"Failed to create ClothingDefinition for '{variant.Id}'.");
                 continue;
             }
 
@@ -112,13 +115,12 @@ internal static class ClothingInjector
 
     private static ClothingDefinition? FindBaseDefinition(Registry registry)
     {
-        foreach (var entry in registry.ItemRegistry)
+        foreach (var definition in registry.GetAllItems())
         {
-            var definition = entry?.Definition;
             if (definition && definition!.name == Constants.BaseDefinitionName)
             {
 #if IL2CPP
-                return ((Il2CppObjectBase)definition).TryCast<ClothingDefinition>();
+                return definition.TryCast<ClothingDefinition>();
 #else
                 return definition as ClothingDefinition;
 #endif
@@ -130,9 +132,8 @@ internal static class ClothingInjector
 
     private static bool TryFindExisting(Registry registry, string id, out ClothingDefinition? result)
     {
-        foreach (var entry in registry.ItemRegistry)
+        foreach (var definition in registry.GetAllItems())
         {
-            var definition = entry?.Definition;
             if (!definition || !string.Equals(definition!.ID, id, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -157,6 +158,18 @@ internal static class ClothingInjector
     {
         try
         {
+            var avatarObject = ResolveAvatarObject(variant);
+            if (!avatarObject)
+            {
+                if (WarnedUnavailableAvatarObjects.Add(variant.Id))
+                {
+                    Log.Warning($"Skipped clothing item '{variant.Id}': no AvatarObject was found for '{variant.AssetPath}'.");
+                }
+                return null;
+            }
+
+            WarnedUnavailableAvatarObjects.Remove(variant.Id);
+
             var builder = baseDefinition
                 ? ApiClothingItemCreator.CloneFrom(baseDefinition!.ID)
                 : ApiClothingItemCreator.CreateBuilder();
@@ -170,11 +183,26 @@ internal static class ClothingInjector
                 .WithPricing(variant.Price)
                 .WithStackLimit(1)
                 .WithSlot((ApiClothingSlot)(int)variant.Slot)
-                .WithApplicationType((ApiClothingApplicationType)(int)variant.ApplicationType)
-                .WithClothingAsset(variant.AssetPath)
+                .WithApplicationType(variant.ApplicationType)
                 .WithColorable(variant.Colorable)
                 .WithDefaultColor((ApiClothingColor)(int)variant.DefaultColor)
                 .WithBlockedSlots();
+
+            // Schedule I 0.4.7 replaced ClothingAssetPath with an AvatarObject.
+            // The beta S1API asset-path setter cannot resolve the legacy paths
+            // used by this mod, so bind the resolved object before Build()
+            // registers the definition with the game's registry.
+            var nativeDefinition = AccessTools.Property(builder.GetType(), "ClothingDefinition")?.GetValue(builder);
+            var avatarProperty = nativeDefinition is null
+                ? null
+                : AccessTools.Property(nativeDefinition.GetType(), nameof(ClothingDefinition.ClothingAvatarObject));
+            if (avatarProperty is null)
+            {
+                Log.Error($"Skipped clothing item '{variant.Id}': S1API did not expose its native clothing definition.");
+                return null;
+            }
+
+            avatarProperty.SetValue(nativeDefinition, avatarObject);
 
             var icon = IconLoader.Load(variant.Id);
             if (icon)
@@ -199,5 +227,65 @@ internal static class ClothingInjector
             Log.Error($"S1API failed to build clothing item '{variant.Id}': {exception}");
             return null;
         }
+    }
+
+    private static AvatarObject? ResolveAvatarObject(ClothingVariant variant)
+    {
+        var direct = Resources.Load<AvatarObject>(variant.AssetPath);
+        if (direct)
+        {
+            return direct;
+        }
+
+        var expectedName = string.IsNullOrWhiteSpace(variant.AvatarObjectName)
+            ? variant.AssetPath[(variant.AssetPath.LastIndexOf('/') + 1)..]
+            : variant.AvatarObjectName;
+        AvatarObject? closestMatch = null;
+        var closestMatchScore = 0;
+        foreach (var candidate in Resources.LoadAll<AvatarObject>(string.Empty))
+        {
+            if (candidate && (string.Equals(candidate.name, expectedName, StringComparison.OrdinalIgnoreCase)
+                              || string.Equals(candidate.Id, expectedName, StringComparison.OrdinalIgnoreCase)))
+            {
+                Log.Message($"Resolved 0.4.7 avatar object '{candidate.name}' for '{variant.Id}'.");
+                return candidate;
+            }
+
+            if (!candidate)
+            {
+                continue;
+            }
+
+            var score = CountNameTokensInCommon(variant.Name, candidate.name);
+            if (score > closestMatchScore)
+            {
+                closestMatch = candidate;
+                closestMatchScore = score;
+            }
+        }
+
+        if (closestMatch && closestMatchScore >= 2)
+        {
+            Log.Message($"Resolved renamed 0.4.7 avatar object '{closestMatch!.name}' for '{variant.Id}'.");
+            return closestMatch;
+        }
+
+        return null;
+    }
+
+    private static int CountNameTokensInCommon(string left, string right)
+    {
+        var leftTokens = TokenizeName(left);
+        var rightTokens = TokenizeName(right);
+        return leftTokens.Count(token => rightTokens.Contains(token));
+    }
+
+    private static HashSet<string> TokenizeName(string value)
+    {
+        return value
+            .Split(new[] { ' ', '-', '_', '/' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(token => token.Trim().ToLowerInvariant())
+            .Where(token => token.Length > 2 && token != "staff")
+            .ToHashSet(StringComparer.Ordinal);
     }
 }

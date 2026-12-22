@@ -1,4 +1,4 @@
-name: Validate package
+name: Validate packages
 
 on:
   push:
@@ -6,26 +6,17 @@ on:
 
 jobs:
   validate:
-    name: Validate committed IL2CPP package
+    name: Validate ${{ matrix.runtime }} package
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [Il2cpp, Mono]
     runs-on: windows-latest
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Recreate package from committed DLL
+      - name: Verify DLL version and package contents
         shell: pwsh
-        run: .\package.ps1 -DllPath .\packages\mods\ThriftyThreadsExpanded_Il2cpp.dll
-
-      - name: Verify package contents
-        shell: pwsh
-        run: |
-          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path '.\packages\ThriftyThreadsExpanded.zip'))
-          try {
-              $entries = @($archive.Entries | Where-Object { -not $_.FullName.EndsWith('/') })
-              if ($entries.Count -ne 1 -or $entries[0].FullName -ne 'mods/ThriftyThreadsExpanded_Il2cpp.dll') {
-                  throw "Unexpected package contents: $($entries.FullName -join ', ')"
-              }
-          } finally {
-              $archive.Dispose()
-          }
+        run: .\scripts\verify.ps1 -Configuration ${{ matrix.runtime }}
