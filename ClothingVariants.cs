@@ -9,8 +9,12 @@ namespace ThriftyThreadsExpanded;
 
 internal static class ClothingVariants
 {
+    internal const string JessiShortsId = "tte_npc_jessi_shorts";
+    internal const EClothingColor JessiDenim = EClothingColor.Navy;
+
     public static readonly IReadOnlyList<ClothingVariant> All = new ClothingVariant[]
     {
+        new() { Name = "Jessi's Shorts", Id = JessiShortsId, PreferenceKey = "CopyNpcJessiShorts", Description = "Jessi Waters' shorts in her signature muted denim blue.", Price = 45f, AssetPath = "Avatar Objects/Clothing/Bottom/Male Underwear/Male Underwear", AvatarObjectName = "Male Underwear", Slot = EClothingSlot.Bottom, ApplicationType = ClothingApplicationType.BodyLayer, Colorable = true, DefaultColor = JessiDenim },
         new() { Name = "Police Tactical Vest", Id = "tte_npc_police_vest", PreferenceKey = "CopyNpcPoliceVest", Description = "A wearable copy of the tactical vest used by police NPCs. Cosmetic only.", Price = 240f, AssetPath = "Avatar/Accessories/Chest/BulletproofVest/BulletproofVest_Police", Slot = EClothingSlot.Outerwear, ApplicationType = ClothingApplicationType.Accessory },
         new() { Name = "Police Cap", Id = "tte_npc_police_cap", PreferenceKey = "CopyNpcPoliceCap", Description = "A wearable copy of the navy cap used by police NPCs.", Price = 85f, AssetPath = "Avatar/Accessories/head/policecap/PoliceCap", Slot = EClothingSlot.Head, ApplicationType = ClothingApplicationType.Accessory },
         new() { Name = "Respirator", Id = "tte_npc_respirator", PreferenceKey = "CopyNpcRespirator", Description = "A wearable copy of the respirator used by NPCs. Cosmetic only.", Price = 120f, AssetPath = "Avatar/Accessories/head/respirator/Respirator", Slot = EClothingSlot.Head, ApplicationType = ClothingApplicationType.Accessory },

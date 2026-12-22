@@ -1,6 +1,6 @@
 # Thrifty Threads Expanded
 
-Spiritual successor to the MoreClothing Schedule I mod that adds purchasable copies of ten NPC-only outfits and accessories to Thrifty Threads.
+Spiritual successor to the MoreClothing Schedule I mod that adds eleven NPC clothing items and accessories to Thrifty Threads.
 
 ## Requirements
 
@@ -28,6 +28,7 @@ These options create purchasable copies of clothing assets already owned by the 
 - Gas Station Staff Shirt
 - Tucked T-Shirt
 - Formal Clergy Gown
+- Jessi's Shorts (default to muted denim blue, with other colors available in the shop)
 
 Each item has an original store icon embedded in the mod DLL.
 
