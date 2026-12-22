@@ -2,7 +2,6 @@
   <Import Project="local.build.props" Condition="Exists('local.build.props')" />
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.1;net6.0</TargetFrameworks>
     <TargetFramework Condition="'$(Configuration)' != 'Il2cpp'">netstandard2.1</TargetFramework>
     <TargetFramework Condition="'$(Configuration)' == 'Il2cpp'">net6.0</TargetFramework>
     <Nullable>enable</Nullable>
