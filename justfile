@@ -12,16 +12,16 @@ setup $mono="" $il2cpp="" $force="" $deploy="":
 build $runtime="Il2cpp":
     @if ($env:runtime -notin 'Mono','Il2cpp') { throw 'Expected Mono or Il2cpp' }; dotnet build ThriftyThreadsExpanded.csproj -c $env:runtime -p:AutomateLocalDeployment=false
 
-# Build a fresh ZIP and refresh the IL2CPP release DLL when applicable.
+# Build a fresh ZIP and refresh the corresponding release DLL.
 package $runtime="Il2cpp":
     @./scripts/package.ps1 -Configuration $env:runtime -Build
 
 # Build and package both runtimes.
 package-all: (package "Il2cpp") (package "Mono")
 
-# Check the IL2CPP release DLL and archive against the mod version.
-verify:
-    @./scripts/verify.ps1
+# Check both release packages or specify Mono or Il2cpp.
+verify $runtime="All":
+    @./scripts/verify.ps1 -Configuration $env:runtime
 
 # Print the version or run just version bump patch|minor|major.
 version $action="" $part="":

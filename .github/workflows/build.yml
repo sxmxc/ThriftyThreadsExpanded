@@ -1,4 +1,4 @@
-name: Validate package
+name: Validate packages
 
 on:
   push:
@@ -6,17 +6,17 @@ on:
 
 jobs:
   validate:
-    name: Validate committed IL2CPP package
+    name: Validate ${{ matrix.runtime }} package
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [Il2cpp, Mono]
     runs-on: windows-latest
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Recreate package from committed DLL
-        shell: pwsh
-        run: .\scripts\package.ps1 -DllPath .\packages\mods\ThriftyThreadsExpanded_Il2cpp.dll
-
       - name: Verify DLL version and package contents
         shell: pwsh
-        run: .\scripts\verify.ps1
+        run: .\scripts\verify.ps1 -Configuration ${{ matrix.runtime }}

@@ -25,8 +25,8 @@ if (!$DllPath) {
 $source = (Resolve-Path -LiteralPath $DllPath).Path
 New-Item -ItemType Directory -Path $packages -Force | Out-Null
 
-# GitHub Actions packages the committed IL2CPP DLL without any game references.
-if ($Build -and $Configuration -eq 'Il2cpp') {
+# CI compares each tracked ZIP against its corresponding release DLL.
+if ($Build) {
     $mods = New-Item -ItemType Directory -Path (Join-Path $packages 'mods') -Force
     Copy-Item -LiteralPath $source -Destination $mods.FullName -Force
 }

@@ -41,9 +41,9 @@ Use PowerShell 7, Git, the .NET SDK and just on Windows. Install just with `scoo
 | `just setup` | Detect Steam installations and create the ignored `local.build.props`. Existing settings are preserved. |
 | `just build` or `just build Mono` | Compile IL2CPP or Mono into `bin/` with deployment disabled. |
 | `just package` | Build IL2CPP and refresh both its ZIP and the tracked DLL in `packages/mods/`. |
-| `just package Mono` | Build and package Mono. |
+| `just package Mono` | Build Mono and refresh both its ZIP and the tracked DLL in `packages/mods/`. |
 | `just package-all` | Build and package both runtimes. |
-| `just verify` | Check the IL2CPP assembly name, version, ZIP layout and DLL bytes. |
+| `just verify` | Check both assembly names, versions, ZIP layouts and DLL bytes. Use `just verify Mono` or `just verify Il2cpp` for one runtime. |
 | `just version` | Print the stable semantic version from `Utils/Constants.cs`. |
 
 For separate game installs, use `just setup "D:\Games\Schedule I Alternate" "E:\Games\Schedule I"`. Append `force` to replace existing settings. Append `deploy` after `force` to enable deployment for direct MSBuild builds. The just build and package commands always disable deployment.
@@ -60,13 +60,13 @@ Choose one bump after committing your source changes.
 
 Each bump creates a local `chore(release)` commit for `Utils/Constants.cs` only. It stops if that file has pending changes. The mod and assembly use the same version. Bumping leaves packages, tags and remotes alone.
 
-Before pushing, run `just package-all` and `just verify`, then commit the refreshed files in `packages/`. Use that commit for the release tag. A version bump alone leaves the old DLL in Git and will fail validation.
+Before pushing, run `just package-all` and `just verify`, then commit both ZIPs and both DLLs in `packages/`. Use that commit for the release tag. A version bump alone leaves the old DLLs in Git and will fail validation.
 
 ## GitHub Actions
 
-- **Push or pull request** — `build.yml` checks out the repository on Windows and recreates the IL2CPP ZIP from the committed DLL. It checks the assembly name and version and confirms the ZIP contains only `mods/ThriftyThreadsExpanded_Il2cpp.dll` with matching bytes.
-- **Published GitHub release** — `release.yml` checks out the release tag, recreates and verifies the same ZIP, then uploads it to the release, replacing an asset with the same name. Pushing a tag alone does not publish a release.
+- **Push or pull request** — `build.yml` runs separate Windows checks for IL2CPP and Mono. Each checks the assembly name and version and confirms the committed ZIP contains only the matching DLL under `mods/`, byte for byte.
+- **Published GitHub release** — `release.yml` checks out the release tag and verifies both packages before uploading either ZIP. It replaces assets with matching names. Pushing a tag alone does not publish a release.
 
-Both workflows call the scripts directly. They do not compile the mod, run the game, validate the original committed ZIP or upload Mono. A stale DLL with the same version can still pass. Local builds require the game references for each runtime.
+Both workflows call the scripts directly. They do not compile the mod or run the game. A stale DLL and matching ZIP with the same version can still pass. Local builds require the game references for each runtime.
 
 The project does not redistribute game assemblies, decompiled source, generated IL2CPP wrappers or game artwork.

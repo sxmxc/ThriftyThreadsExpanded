@@ -1,4 +1,4 @@
-name: Release package
+name: Release packages
 
 on:
   release:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   package:
-    name: Package IL2CPP release
+    name: Verify and upload IL2CPP and Mono
     runs-on: windows-latest
 
     steps:
@@ -18,15 +18,16 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
-      - name: Create release package
-        shell: pwsh
-        run: .\scripts\package.ps1 -DllPath .\packages\mods\ThriftyThreadsExpanded_Il2cpp.dll
-
-      - name: Verify DLL version and package contents
+      - name: Verify both release packages
         shell: pwsh
         run: .\scripts\verify.ps1
 
-      - name: Upload release package
+      - name: Upload both release packages
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" .\packages\ThriftyThreadsExpanded-Il2cpp.zip --clobber
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: >-
+          gh release upload "$env:RELEASE_TAG"
+          .\packages\ThriftyThreadsExpanded-Il2cpp.zip
+          .\packages\ThriftyThreadsExpanded-Mono.zip --clobber

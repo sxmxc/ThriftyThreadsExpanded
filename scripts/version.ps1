@@ -1,7 +1,7 @@
 param([string]$Action, [string]$Part)
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot)
-$path = 'Utils/Constants.cs'
+$root = Split-Path $PSScriptRoot
+$path = Join-Path $root 'Utils/Constants.cs'
 $source = Get-Content -LiteralPath $path -Raw
 $pattern = 'public const string ModVersion = "((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))";'
 $match = [regex]::Match($source, $pattern)
@@ -12,7 +12,7 @@ if ($Action -ne 'bump' -or $Part -notin 'major','minor','patch') {
     throw 'Usage: just version bump major|minor|patch'
 }
 
-$changes = git status --porcelain -- $path
+$changes = git -C $root status --porcelain -- $path
 if ($LASTEXITCODE -ne 0 -or $changes) { throw "Expected a clean $path in a Git repository." }
 
 $v = [version]$current.Value
@@ -24,7 +24,7 @@ $next = switch ($Part) {
 $updated = $source.Remove($current.Index, $current.Length).Insert($current.Index, $next)
 try {
     Set-Content -LiteralPath $path -Value $updated -NoNewline
-    git commit --only -m "chore(release): bump version to $next" -- $path
+    git -C $root commit --only -m "chore(release): bump version to $next" -- $path
     if ($LASTEXITCODE -ne 0) { throw "Could not commit $next" }
 } catch {
     Set-Content -LiteralPath $path -Value $source -NoNewline
