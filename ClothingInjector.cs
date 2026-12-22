@@ -170,6 +170,9 @@ internal static class ClothingInjector
 
             WarnedUnavailableAvatarObjects.Remove(variant.Id);
 
+            if (variant.Id == ClothingVariants.JessiShortsId)
+                avatarObject = JessiShortsPatches.GetShortsTemplate(avatarObject!);
+
             var builder = baseDefinition
                 ? ApiClothingItemCreator.CloneFrom(baseDefinition!.ID)
                 : ApiClothingItemCreator.CreateBuilder();
