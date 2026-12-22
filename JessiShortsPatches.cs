@@ -3,12 +3,14 @@ using UnityEngine;
 using UnityEngine.UI;
 #if IL2CPP
 using Il2CppScheduleOne;
+using Il2CppScheduleOne.Avatar;
 using Il2CppScheduleOne.Clothing;
 using Il2CppScheduleOne.Core.Avatar;
 using Il2CppScheduleOne.ItemFramework;
 using Il2CppScheduleOne.UI.Shop;
 #else
 using ScheduleOne;
+using ScheduleOne.Avatar;
 using ScheduleOne.Clothing;
 using ScheduleOne.Core.Avatar;
 using ScheduleOne.ItemFramework;
@@ -25,6 +27,65 @@ internal static class JessiShortsPatches
 {
     private static readonly Color Denim = new(0.29130042f, 0.35267407f, 0.5000099f);
     private static ShopColorPicker? _denimPicker;
+    private static AvatarObject? _shorts;
+
+    // The base outfit already includes maleunderwear. ApplyAvatarObject skips
+    // duplicate IDs, so both the definition and the library need the same copy.
+    internal static AvatarObject GetShortsTemplate(AvatarObject source)
+    {
+        if (!_shorts)
+        {
+            if (source.Id != "maleunderwear")
+                throw new InvalidOperationException($"Unexpected shorts template '{source.Id}'.");
+
+            // Keep the template dormant while preserving activeSelf on its clones.
+            var holder = new GameObject("Thrifty Threads Expanded - Templates");
+            holder.SetActive(false);
+            UnityEngine.Object.DontDestroyOnLoad(holder);
+            try
+            {
+                var copy = UnityEngine.Object.Instantiate(source, holder.transform, false);
+#if IL2CPP
+                copy._id = JessiShortsId;
+#else
+                AccessTools.Field(typeof(AvatarObject), "_id").SetValue(copy, JessiShortsId);
+#endif
+                copy.name = "Jessi's Shorts";
+                if (copy.Id != JessiShortsId || source.Id != "maleunderwear")
+                    throw new InvalidOperationException("Failed to give Jessi's Shorts a separate avatar ID.");
+                _shorts = copy;
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(holder);
+                throw;
+            }
+        }
+
+        RegisterShorts();
+        return _shorts!;
+    }
+
+    // The item registry can awaken before or after the game builds this lookup.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(AvatarObjectLibrary), nameof(AvatarObjectLibrary.Initialize))]
+    private static void RegisterShorts()
+    {
+        if (!_shorts)
+            return;
+
+#if IL2CPP
+        var objects = AvatarObjectLibrary._avatarObjects;
+#else
+        var objects = AccessTools.Field(typeof(AvatarObjectLibrary), "_avatarObjects")
+            .GetValue(null) as Dictionary<string, AvatarObject>;
+#endif
+        if (objects == null)
+            return;
+
+        objects[JessiShortsId] = _shorts!;
+        Log.Message($"Registered avatar object '{JessiShortsId}' for Jessi's Shorts.");
+    }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(ClothingInstance), nameof(ClothingInstance.GetSerializedAvatarObject))]
