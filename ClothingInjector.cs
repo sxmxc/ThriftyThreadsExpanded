@@ -26,7 +26,6 @@ namespace ThriftyThreadsExpanded;
 internal static class ClothingInjector
 {
     private static readonly object RegistrationGate = new();
-    private static bool _registered;
     private static bool _registrationInProgress;
     private static bool _warnedAboutBaseDefinition;
     private static readonly HashSet<string> WarnedUnavailableAvatarObjects = new(StringComparer.OrdinalIgnoreCase);
@@ -35,7 +34,7 @@ internal static class ClothingInjector
     {
         lock (RegistrationGate)
         {
-            if (_registered || _registrationInProgress)
+            if (_registrationInProgress)
             {
                 return;
             }
@@ -97,13 +96,14 @@ internal static class ClothingInjector
                 continue;
             }
 
+            // Keep runtime-created assets alive between Registry.Awake and shop Start.
+            definition!.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             variant.Definition = definition;
             registeredCount++;
             Log.Message($"Registered clothing item: {variant.Name} ({variant.Id}).");
         }
 
-        _registered = registeredCount == enabledCount;
-        if (!_registered)
+        if (registeredCount != enabledCount)
         {
             Log.Warning($"Registered {registeredCount}/{enabledCount} enabled clothing items; missing items will be retried.");
         }
