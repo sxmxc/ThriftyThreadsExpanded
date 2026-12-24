@@ -1,6 +1,7 @@
 # Thrifty Threads Expanded
 
 [![Polyfill](https://polyfill.doomods.com/badge/thrifty-threads-expanded.svg)](https://polyfill.doomods.com/mod/thrifty-threads-expanded)
+[![Release packages](https://github.com/sxmxc/ThriftyThreadsExpanded/actions/workflows/release.yml/badge.svg)](https://github.com/sxmxc/ThriftyThreadsExpanded/actions/workflows/release.yml)
 
 Spiritual successor to the MoreClothing Schedule I mod that adds eleven NPC clothing items and accessories to Thrifty Threads.
 
